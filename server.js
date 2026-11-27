@@ -3,11 +3,18 @@ const path = require('path');
 const express = require('express');
 const sql = require('mssql');
 
-// 주차장 / 장비 정보 (일단 하드코딩)
-const PARK_CD = 901;
-const DEVICE_TYPE_CD = 764;
-const DEVICE_CD = 12;
-const CALC_USER = 'MINQ-TEST';
+// 주차장 / 장비 / 요금계산 사용자 정보 (.env)
+const PARK_CD = Number(process.env.PARK_CD);
+const DEVICE_TYPE_CD = Number(process.env.DEVICE_TYPE_CD);
+const DEVICE_CD = Number(process.env.DEVICE_CD);
+const CALC_USER = process.env.CALC_USER;
+
+for (const key of ['PARK_CD', 'DEVICE_TYPE_CD', 'DEVICE_CD', 'CALC_USER']) {
+  if (!process.env[key]) {
+    console.error(`.env 에 ${key} 값이 없습니다.`);
+    process.exit(1);
+  }
+}
 
 const dbConfig = {
   server: process.env.DB_SERVER,
