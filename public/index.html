@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>주차요금 조회</title>
+  <style>
+    :root { --bg:#f4f6f9; --card:#fff; --text:#1d2430; --muted:#6b7585; --line:#e3e7ee; --accent:#2563eb; --ok:#15803d; --err:#b91c1c; }
+    * { box-sizing: border-box; }
+    body { margin:0; background:var(--bg); color:var(--text); font-family:-apple-system, "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; }
+    main { max-width:480px; margin:0 auto; padding:32px 16px; }
+    h1 { font-size:22px; margin:0 0 4px; }
+    .sub { color:var(--muted); font-size:14px; margin:0 0 24px; }
+    form { display:flex; gap:8px; }
+    input { flex:1; font-size:28px; letter-spacing:12px; text-align:center; padding:12px; border:2px solid var(--line); border-radius:10px; background:var(--card); }
+    input:focus { outline:none; border-color:var(--accent); }
+    button { font-size:18px; padding:0 22px; border:0; border-radius:10px; background:var(--accent); color:#fff; cursor:pointer; white-space:nowrap; }
+    button:disabled { opacity:.5; cursor:default; }
+    #status { margin:20px 0 8px; color:var(--muted); font-size:14px; min-height:20px; }
+    #status.err { color:var(--err); }
+    .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px; margin-bottom:12px; }
+    .carno { font-size:24px; font-weight:700; margin-bottom:12px; }
+    dl { display:grid; grid-template-columns:auto 1fr; gap:8px 16px; margin:0; font-size:15px; }
+    dt { color:var(--muted); }
+    dd { margin:0; text-align:right; font-variant-numeric:tabular-nums; }
+    .total { border-top:1px solid var(--line); margin-top:12px; padding-top:12px; display:flex; justify-content:space-between; align-items:baseline; }
+    .total b { font-size:26px; color:var(--accent); }
+    .badge { display:inline-block; padding:4px 10px; border-radius:999px; font-size:13px; background:#dcfce7; color:var(--ok); }
+    .msg { color:var(--muted); font-size:13px; margin-top:8px; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>주차요금 조회</h1>
+  <p class="sub">차량번호 뒤 4자리를 입력하세요.</p>
+  <form id="f">
+    <input id="car4" inputmode="numeric" maxlength="4" pattern="\d{4}" placeholder="0000" autocomplete="off" autofocus />
+    <button id="btn" type="submit">조회</button>
+  </form>
+  <div id="status"></div>
+  <div id="list"></div>
+</main>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const won = (n) => (n ?? 0).toLocaleString('ko-KR') + '원';
+  const dur = (m) => m == null ? '-' : (m >= 60 ? `${Math.floor(m / 60)}시간 ${m % 60}분` : `${m}분`);
+  const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
+
+  $('car4').addEventListener('input', (e) => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 4); });
+
+  $('f').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const car4 = $('car4').value;
+    const status = $('status');
+    status.className = '';
+    $('list').innerHTML = '';
+    if (!/^\d{4}$/.test(car4)) { status.className = 'err'; status.textContent = '4자리 숫자를 입력하세요.'; return; }
+
+    $('btn').disabled = true;
+    status.textContent = '조회 중...';
+    try {
+      const res = await fetch(`/api/fee/${car4}`);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || '조회 실패');
+      if (!data.length) { status.textContent = '입차 정보가 없습니다.'; return; }
+      status.textContent = `${data.length}건 조회됨 (기준 ${data[0].outDt})`;
+      $('list').innerHTML = data.map(render).join('');
+    } catch (err) {
+      status.className = 'err';
+      status.textContent = '오류: ' + err.message;
+    } finally {
+      $('btn').disabled = false;
+    }
+  });
+
+  function render(c) {
+    let body;
+    if (c.fee) {
+      const f = c.fee;
+      body = `
+        <dl>
+          <dt>입차시간</dt><dd>${esc(c.inDt)}</dd>
+          <dt>주차시간</dt><dd>${dur(f.parkingTm)}</dd>
+          <dt>주차요금</dt><dd>${won(f.parkingFee)}</dd>
+          <dt>할인금액</dt><dd>${won(f.dcAmt)}</dd>
+          <dt>사전결제</dt><dd>${won(f.prePayAmt)}</dd>
+        </dl>
+        <div class="total"><span>결제할 금액</span><b>${won(f.sttlAmt)}</b></div>
+        ${f.msg ? `<div class="msg">${esc(f.msg)}</div>` : ''}`;
+    } else {
+      body = `
+        <dl><dt>입차시간</dt><dd>${esc(c.inDt)}</dd></dl>
+        <div class="total"><span>상태</span><span class="badge">${c.isPossibleOut ? '출차 가능' : '요금 정보 없음'}</span></div>`;
+    }
+    return `<div class="card">
+      <div class="carno">${esc(c.inCarNo)}</div>
+      ${body}
+      ${c.message ? `<div class="msg">${esc(c.message)}</div>` : ''}
+    </div>`;
+  }
+</script>
+</body>
+</html>
