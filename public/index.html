@@ -60,8 +60,8 @@
     status.textContent = '조회 중...';
     try {
       const res = await fetch(`/api/fee/${car4}`);
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || '조회 실패');
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || data.errorMessage || `조회 실패 (HTTP ${res.status})`);
       if (!data.length) { status.textContent = '입차 정보가 없습니다.'; return; }
       status.textContent = `${data.length}건 조회됨 (기준 ${data[0].outDt})`;
       $('list').innerHTML = data.map(render).join('');

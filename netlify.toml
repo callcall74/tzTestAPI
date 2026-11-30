@@ -1,0 +1,11 @@
+[build]
+  publish = "public"
+  command = ""
+
+# API 는 DB 에 접속 가능한 PC 의 로컬 서버(node server.js)를 Cloudflare Tunnel 로 연결해 사용
+# 터널 주소가 바뀌면 아래 to 를 새 주소로 바꾸고 다시 배포
+[[redirects]]
+  from = "/api/*"
+  to = "https://sword-bookmarks-promoted-others.trycloudflare.com/api/:splat"
+  status = 200
+  force = true

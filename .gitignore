@@ -1,3 +1,7 @@
 node_modules/
 .env
 개요/
+
+# Local Netlify folder
+.netlify
+.netlify/
