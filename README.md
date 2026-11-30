@@ -22,12 +22,17 @@ npm start
 
 주차장(`PARK_CD`), 장비(`DEVICE_TYPE_CD`, `DEVICE_CD`), 요금계산 사용자(`CALC_USER`)는 모두 `.env` 에서 설정합니다.
 
-## Netlify 배포 (PC 터널 방식)
+## 외부 접속 (Cloudflare 임시 터널)
 
-DB 서버가 외부(Netlify) 접속을 막고 있어, API 는 DB 에 접속 가능한 이 PC 에서 실행하고 Cloudflare Tunnel 로 외부에 연결합니다. Netlify 는 `public/` 페이지만 제공하고 `/api/*` 요청을 터널 주소로 넘깁니다 (`netlify.toml`).
+DB 서버가 외부 접속을 막고 있어, DB 에 접속 가능한 이 PC 에서 서버를 실행하고 Cloudflare 임시 터널로 외부에 공개합니다. 화면과 API 모두 `server.js` 가 제공하므로 터널 주소 하나로 접속합니다.
 
-1. 로컬 API 서버 실행: `node server.js`
-2. 터널 실행: `cloudflared tunnel --url http://localhost:3000` → 출력되는 `https://xxxx.trycloudflare.com` 주소 확인
-3. 주소가 바뀌었으면 `netlify.toml` 의 `to` 를 새 주소로 바꾸고 `npx.cmd netlify deploy --prod`
+```bash
+node server.js
+```
+```bash
+cloudflared tunnel --url http://localhost:3000
+```
 
-PC 가 꺼지거나 두 프로그램 중 하나가 종료되면 사이트 조회가 안 됩니다. 임시 터널(trycloudflare)은 실행할 때마다 주소가 바뀝니다.
+터널 출력의 `https://xxxx.trycloudflare.com` 이 접속 주소입니다 (실행할 때마다 바뀜). PC 가 꺼지거나 둘 중 하나가 종료되면 접속이 안 됩니다.
+
+`netlify.toml` 은 이전 Netlify 배포 설정으로, 배포할 때마다 크레딧(프로덕션 배포 1회 15)이 들어 현재는 사용하지 않습니다.
