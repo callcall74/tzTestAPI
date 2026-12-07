@@ -5,3 +5,9 @@ node_modules/
 # Local Netlify folder
 .netlify
 .netlify/
+
+# Vercel
+.vercel
+
+.vercel
+.env*
